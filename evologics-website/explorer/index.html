@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<!-- Built from the algorithmic-art viewer template.
+    THIS IS A TEMPLATE THAT SHOULD BE USED EVERY TIME AND MODIFIED.
+    WHAT TO KEEP:
+    ✓ Overall structure (header, sidebar, main content)
+    ✓ Anthropic branding (colors, fonts, layout)
+    ✓ Seed navigation section (always include this)
+    ✓ Self-contained artifact (everything inline)
+
+    WHAT TO CREATIVELY EDIT:
+    ✗ The p5.js algorithm (implement YOUR vision)
+    ✗ The parameters (define what YOUR art needs)
+    ✗ The UI controls (match YOUR parameters)
+
+    Let your philosophy guide the implementation.
+    The world is your oyster - be creative!
+-->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laminar Toolpaths — Evologics hero art</title>
+    <meta name="claude:search" content="Interactive generative art explorer for the Evologics hero background. Seeded flow field of thin hexagonal toolpaths in layered strata, inspired by 3D-printing paths; lines bend away from the cursor. Controls for seed, speed, line count and colour, with a headline preview. Generative art, flow field, p5.js sketch.">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Lora:wght@400;500&family=Inter:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        /* Anthropic Brand Colors */
+        :root {
+            --anthropic-dark: #141413;
+            --anthropic-light: #faf9f5;
+            --anthropic-mid-gray: #b0aea5;
+            --anthropic-light-gray: #e8e6dc;
+            --anthropic-orange: #d97757;
+            --anthropic-blue: #6a9bcc;
+            --anthropic-green: #788c5d;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, var(--anthropic-light) 0%, #f5f3ee 100%);
+            min-height: 100vh;
+            color: var(--anthropic-dark);
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 320px;
+            flex-shrink: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(20, 20, 19, 0.1);
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .sidebar h1 {
+            font-family: 'Lora', serif;
+            font-size: 24px;
+            font-weight: 500;
+            color: var(--anthropic-dark);
+            margin-bottom: 8px;
+        }
+
+        .sidebar .subtitle {
+            color: var(--anthropic-mid-gray);
+            font-size: 14px;
+            margin-bottom: 32px;
+            line-height: 1.4;
+        }
+
+        /* Control Sections */
+        .control-section {
+            margin-bottom: 32px;
+        }
+
+        .control-section h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--anthropic-dark);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .control-section h3::before {
+            content: '•';
+            color: var(--anthropic-orange);
+            font-weight: bold;
+        }
+
+        /* Seed Controls */
+        .seed-input {
+            width: 100%;
+            background: var(--anthropic-light);
+            padding: 12px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            margin-bottom: 12px;
+            border: 1px solid var(--anthropic-light-gray);
+            text-align: center;
+        }
+
+        .seed-input:focus {
+            outline: none;
+            border-color: var(--anthropic-orange);
+            box-shadow: 0 0 0 2px rgba(217, 119, 87, 0.1);
+            background: white;
+        }
+
+        .seed-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .regen-button {
+            margin-bottom: 0;
+        }
+
+        /* Parameter Controls */
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--anthropic-dark);
+            margin-bottom: 8px;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .slider-container input[type="range"] {
+            flex: 1;
+            height: 4px;
+            background: var(--anthropic-light-gray);
+            border-radius: 2px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider-container input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: var(--anthropic-orange);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .slider-container input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            background: #c86641;
+        }
+
+        .slider-container input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: var(--anthropic-orange);
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .value-display {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: var(--anthropic-mid-gray);
+            min-width: 60px;
+            text-align: right;
+        }
+
+        /* Color Pickers */
+        .color-group {
+            margin-bottom: 16px;
+        }
+
+        .color-group label {
+            display: block;
+            font-size: 12px;
+            color: var(--anthropic-mid-gray);
+            margin-bottom: 4px;
+        }
+
+        .color-picker-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .color-picker-container input[type="color"] {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            background: none;
+            padding: 0;
+        }
+
+        .color-value {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: var(--anthropic-mid-gray);
+        }
+
+        /* Buttons */
+        .button {
+            background: var(--anthropic-orange);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 100%;
+        }
+
+        .button:hover {
+            background: #c86641;
+            transform: translateY(-1px);
+        }
+
+        .button:active {
+            transform: translateY(0);
+        }
+
+        .button.secondary {
+            background: var(--anthropic-blue);
+        }
+
+        .button.secondary:hover {
+            background: #5a8bb8;
+        }
+
+        .button.tertiary {
+            background: var(--anthropic-green);
+        }
+
+        .button.tertiary:hover {
+            background: #6b7b52;
+        }
+
+        .button-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .button-row .button {
+            flex: 1;
+        }
+
+        /* Canvas Area */
+        .canvas-area {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 0;
+        }
+
+        #canvas-container {
+            width: 100%;
+            max-width: 1000px;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(20, 20, 19, 0.1);
+            background: white;
+        }
+
+        #canvas-container canvas {
+            display: block;
+            width: 100% !important;
+            height: auto !important;
+        }
+
+        /* Loading State */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            color: var(--anthropic-mid-gray);
+        }
+
+        /* Responsive - Stack on mobile */
+        @media (max-width: 600px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .canvas-area {
+                padding: 20px;
+            }
+        }
+        .select { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--anthropic-light-gray); background: var(--anthropic-light); font-family: 'Poppins', sans-serif; font-size: 14px; color: var(--anthropic-dark); }
+        .check { display: flex !important; align-items: center; gap: 10px; cursor: pointer; }
+        .check input { width: 16px; height: 16px; accent-color: var(--anthropic-orange); }
+        .status { margin-top: 10px; font-size: 12px; color: var(--anthropic-mid-gray); min-height: 1em; }
+        #canvas-container { position: relative; max-width: 1200px; }
+        @media (min-width: 601px) { .canvas-area { align-items: flex-start; position: sticky; top: 20px; align-self: flex-start; } }
+        #canvas-container canvas { touch-action: pan-y; }
+        .hero-preview { position: absolute; inset: 0; pointer-events: none; display: none; padding: 5% 5.5%; flex-direction: column; justify-content: flex-end; font-family: 'Inter', system-ui, sans-serif; }
+        .hero-preview.on { display: flex; }
+        .hero-preview .h { font-size: clamp(28px, 6vw, 84px); font-weight: 300; letter-spacing: -0.05em; line-height: 0.98; }
+        .hero-preview .p { margin-top: 14px; font-size: clamp(11px, 1.3vw, 17px); max-width: 38ch; opacity: .75; }
+        .hero-preview .veil { position: absolute; inset: 0; z-index: -1; }
+        .button:focus-visible, .seed-input:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--anthropic-orange); outline-offset: 2px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Control Sidebar -->
+        <div class="sidebar">
+            <!-- Headers (CUSTOMIZE THIS FOR YOUR ART) -->
+            <h1>Laminar Toolpaths</h1>
+            <div class="subtitle">Seeded hero background for EVOLOGICS. Thin hexagonal toolpaths deposited layer by layer along a flow field. Move your cursor over the art to bend the paths.</div>
+
+            <!-- Seed Section (ALWAYS KEEP THIS) -->
+            <div class="control-section">
+                <h3>Seed</h3>
+                <input type="number" id="seed-input" class="seed-input" value="108" onchange="updateSeed()" aria-label="Seed">
+                <div class="seed-controls">
+                    <button class="button secondary" onclick="previousSeed()">← Prev</button>
+                    <button class="button secondary" onclick="nextSeed()">Next →</button>
+                </div>
+                <button class="button tertiary regen-button" onclick="randomSeedAndUpdate()">↻ Random</button>
+            </div>
+
+            <!-- Parameters Section -->
+            <div class="control-section">
+                <h3>Parameters</h3>
+                <div class="control-group">
+                    <label for="speed">Speed</label>
+                    <div class="slider-container">
+                        <input type="range" id="speed" min="0" max="3" step="0.1" value="1" oninput="updateParam('speed', this.value)">
+                        <span class="value-display" id="speed-value">1.0</span>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <label for="lines">Line count</label>
+                    <div class="slider-container">
+                        <input type="range" id="lines" min="200" max="4000" step="100" value="1800" oninput="updateParam('lines', this.value)">
+                        <span class="value-display" id="lines-value">1800</span>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <label class="check"><input type="checkbox" id="preview" onchange="togglePreview(this.checked)"> Preview with the hero headline</label>
+                </div>
+            </div>
+
+            <!-- Colors Section -->
+            <div class="control-section">
+                <h3>Colors</h3>
+                <div class="control-group">
+                    <label for="palette">Brand palette</label>
+                    <select id="palette" class="select" onchange="applyPalette(this.value)"></select>
+                </div>
+                <div class="color-group">
+                    <label for="color1">Background</label>
+                    <div class="color-picker-container">
+                        <input type="color" id="color1" value="#F5F5F2" oninput="updateColor('color1', this.value)">
+                        <span class="color-value" id="color1-value">#F5F5F2</span>
+                    </div>
+                </div>
+                <div class="color-group">
+                    <label for="color2">Lines</label>
+                    <div class="color-picker-container">
+                        <input type="color" id="color2" value="#171717" oninput="updateColor('color2', this.value)">
+                        <span class="color-value" id="color2-value">#171717</span>
+                    </div>
+                </div>
+                <div class="color-group">
+                    <label for="color3">Accent lines</label>
+                    <div class="color-picker-container">
+                        <input type="color" id="color3" value="#B66B45" oninput="updateColor('color3', this.value)">
+                        <span class="color-value" id="color3-value">#B66B45</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions Section (ALWAYS KEEP THIS) -->
+            <div class="control-section">
+                <h3>Actions</h3>
+                <div class="button-row">
+                    <button class="button" onclick="regenerate()">Regenerate</button>
+                    <button class="button" onclick="resetParameters()">Reset</button>
+                </div>
+                <div class="button-row" style="margin-top:8px">
+                    <button class="button secondary" id="pauseBtn" onclick="togglePause()">Pause</button>
+                    <button class="button tertiary" onclick="copySettings()">Copy settings</button>
+                </div>
+                <p class="status" id="status" role="status"></p>
+            </div>
+        </div>
+
+        <!-- Main Canvas Area -->
+        <div class="canvas-area">
+            <div id="canvas-container">
+                <div class="loading">Initializing generative art...</div>
+                <div class="hero-preview" id="heroPreview" aria-hidden="true"><div class="veil" id="veil"></div><div class="h">Engineering ideas<br>into reality.</div><div class="p">Precision-driven 3D printing and manufacturing solutions, transforming digital concepts into tangible possibilities.</div></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+/*
+ * Laminar Toolpaths — seeded generative engine for the EVOLOGICS hero.
+ * Plain Canvas 2D, no dependencies. The same seed, size and settings always
+ * deposit the same structure, step for step.
+ *
+ *   const art = Laminar.create(canvas, {seed, speed, lines, palette, transparent});
+ *   art.step();               // advance one step and draw (call once per frame)
+ *   art.set({speed: 1.4});    // live update; seed/lines/size changes rebuild
+ *   art.pointer(x, y);        // cursor position in CSS px, or art.pointer(null)
+ */
+(function (global) {
+  'use strict';
+
+  // ---------- seeded randomness ----------
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // ---------- seeded 3D simplex noise (after Gustavson) ----------
+  function makeNoise(rnd) {
+    const grad = [[1,1,0],[-1,1,0],[1,-1,0],[-1,-1,0],[1,0,1],[-1,0,1],[1,0,-1],[-1,0,-1],[0,1,1],[0,-1,1],[0,1,-1],[0,-1,-1]];
+    const p = new Uint8Array(256);
+    for (let i = 0; i < 256; i++) p[i] = i;
+    for (let i = 255; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = p[i]; p[i] = p[j]; p[j] = t; }
+    const perm = new Uint8Array(512), pm12 = new Uint8Array(512);
+    for (let i = 0; i < 512; i++) { perm[i] = p[i & 255]; pm12[i] = perm[i] % 12; }
+    const F3 = 1 / 3, G3 = 1 / 6;
+    return function (x, y, z) {
+      const s = (x + y + z) * F3;
+      const i = Math.floor(x + s), j = Math.floor(y + s), k = Math.floor(z + s);
+      const t = (i + j + k) * G3;
+      const x0 = x - (i - t), y0 = y - (j - t), z0 = z - (k - t);
+      let i1, j1, k1, i2, j2, k2;
+      if (x0 >= y0) {
+        if (y0 >= z0) { i1 = 1; j1 = 0; k1 = 0; i2 = 1; j2 = 1; k2 = 0; }
+        else if (x0 >= z0) { i1 = 1; j1 = 0; k1 = 0; i2 = 1; j2 = 0; k2 = 1; }
+        else { i1 = 0; j1 = 0; k1 = 1; i2 = 1; j2 = 0; k2 = 1; }
+      } else {
+        if (y0 < z0) { i1 = 0; j1 = 0; k1 = 1; i2 = 0; j2 = 1; k2 = 1; }
+        else if (x0 < z0) { i1 = 0; j1 = 1; k1 = 0; i2 = 0; j2 = 1; k2 = 1; }
+        else { i1 = 0; j1 = 1; k1 = 0; i2 = 1; j2 = 1; k2 = 0; }
+      }
+      const x1 = x0 - i1 + G3, y1 = y0 - j1 + G3, z1 = z0 - k1 + G3;
+      const x2 = x0 - i2 + 2 * G3, y2 = y0 - j2 + 2 * G3, z2 = z0 - k2 + 2 * G3;
+      const x3 = x0 - 1 + 0.5, y3 = y0 - 1 + 0.5, z3 = z0 - 1 + 0.5;
+      const ii = i & 255, jj = j & 255, kk = k & 255;
+      let n = 0, tt, g;
+      tt = 0.6 - x0 * x0 - y0 * y0 - z0 * z0;
+      if (tt > 0) { g = grad[pm12[ii + perm[jj + perm[kk]]]]; tt *= tt; n += tt * tt * (g[0] * x0 + g[1] * y0 + g[2] * z0); }
+      tt = 0.6 - x1 * x1 - y1 * y1 - z1 * z1;
+      if (tt > 0) { g = grad[pm12[ii + i1 + perm[jj + j1 + perm[kk + k1]]]]; tt *= tt; n += tt * tt * (g[0] * x1 + g[1] * y1 + g[2] * z1); }
+      tt = 0.6 - x2 * x2 - y2 * y2 - z2 * z2;
+      if (tt > 0) { g = grad[pm12[ii + i2 + perm[jj + j2 + perm[kk + k2]]]]; tt *= tt; n += tt * tt * (g[0] * x2 + g[1] * y2 + g[2] * z2); }
+      tt = 0.6 - x3 * x3 - y3 * y3 - z3 * z3;
+      if (tt > 0) { g = grad[pm12[ii + 1 + perm[jj + 1 + perm[kk + 1]]]]; tt *= tt; n += tt * tt * (g[0] * x3 + g[1] * y3 + g[2] * z3); }
+      return 32 * n; // about -1..1
+    };
+  }
+
+  // ---------- palettes taken from the EVOLOGICS brand ----------
+  const PALETTES = {
+    'soft-white': {label: 'Industrial black on soft white', bg: '#F5F5F2', ink: '#171717', accent: '#B66B45'},
+    'industrial-black': {label: 'Soft white on industrial black', bg: '#171717', ink: '#F5F5F2', accent: '#C57B55'},
+    'charcoal': {label: 'Silver on charcoal', bg: '#292929', ink: '#B7B7B2', accent: '#B66B45'},
+    'concrete': {label: 'Soft white on concrete grey', bg: '#777777', ink: '#F5F5F2', accent: '#171717'}
+  };
+
+  const TAU = Math.PI * 2;
+  function rgba(hex, a) {
+    const h = hex.replace('#', '');
+    const n = parseInt(h.length === 3 ? h.replace(/./g, c => c + c) : h, 16);
+    return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')';
+  }
+
+  function create(canvas, options) {
+    const ctx = canvas.getContext('2d');
+    const o = Object.assign({
+      seed: 1, speed: 1, lines: 1800,
+      palette: 'soft-white', colors: null,  // colors: {bg, ink, accent} overrides palette
+      transparent: false,                   // fade to transparent instead of painting a background
+      inkAlpha: 0.13, accentAlpha: 0.32, fade: 0.012,
+      width: 0, height: 0, dpr: 0, prewarm: 70
+    }, options || {});
+
+    let W = 0, H = 0, dpr = 1, rnd, noise, bands = [], ps = [], t = 0, col, mx = null, my = null, steps = 0;
+
+    function colors() { return o.colors || PALETTES[o.palette] || PALETTES['soft-white']; }
+
+    function size() {
+      const r = canvas.getBoundingClientRect();
+      W = Math.max(1, Math.round(o.width || r.width || canvas.width));
+      H = Math.max(1, Math.round(o.height || r.height || canvas.height));
+      dpr = o.dpr || Math.min(2, global.devicePixelRatio || 1);
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    }
+
+    // Layer strata: unequal heights, alternating raster headings, own angular step.
+    function buildBands() {
+      bands = [];
+      const L = H / (4 + rnd() * 3);              // a few tall layers
+      let y = 0, i = 0;
+      while (y < H - 1) {
+        const h = Math.min(H - y, L * (0.6 + rnd() * 0.8));
+        bands.push({
+          y0: y, y1: y + h,
+          z: i * (0.035 + rnd() * 0.05),          // each layer slices the field slightly deeper
+          rot: (i % 2 ? Math.PI / 6 : 0),          // alternate the hex grid per layer
+          q: Math.PI / 3                            // 60° facets: honeycomb geometry
+        });
+        y += h; i++;
+      }
+    }
+
+    function spawn(p) {
+      // Choose a band weighted by its height, then a start point inside it.
+      let r = rnd() * H, b = 0;
+      while (b < bands.length - 1 && r > bands[b].y1) b++;
+      const B = bands[b];
+      p.b = b;
+      p.x = rnd() * W;
+      p.y = B.y0 + 1 + rnd() * Math.max(1, B.y1 - B.y0 - 2);
+      p.fy = rnd() < 0.5 ? 1 : -1;       // vertical travel direction inside the layer
+      p.fx = rnd() < 0.5 ? 1 : -1;
+      p.life = 140 + Math.floor(rnd() * 320);
+      p.age = 0;
+      p.accent = rnd() < 0.07;
+      p.infill = rnd() < 0.1;
+      p.h = undefined;
+      p.turns = 0;
+      return p;
+    }
+
+    function rebuild() {
+      size();
+      rnd = mulberry32(o.seed >>> 0 || 1);
+      noise = makeNoise(rnd);
+      buildBands();
+      ps = [];
+      const n = Math.max(50, Math.min(6000, o.lines | 0));
+      for (let i = 0; i < n; i++) ps.push(spawn({}));
+      t = 0; steps = 0;
+      clear();
+      for (let i = 0; i < o.prewarm; i++) advance(false);
+    }
+
+    function clear() {
+      col = colors();
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.restore();
+      // Lines live on a transparent layer; the background is the element's own colour.
+      // (Tiny-alpha fills over a dark colour round towards black in 8-bit canvases.)
+      canvas.style.backgroundColor = o.transparent ? '' : col.bg;
+    }
+
+    const inkPath = [], accPath = [];
+    function advance(usePointer) {
+      col = colors();
+      const sp = Math.max(0, o.speed);
+      if (sp === 0) return;
+      // Slow fade keeps the surface breathing instead of saturating. Fading the alpha
+      // in larger steps every few frames avoids 8-bit rounding stalls.
+      if (steps % 6 === 0) {
+        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.fillStyle = 'rgba(0,0,0,' + Math.min(0.5, 1 - Math.pow(1 - o.fade * Math.sqrt(sp), 6)).toFixed(4) + ')';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.restore();
+      }
+
+      t += 0.0021 * sp;
+      const s = 1 / (H * 0.42);                      // field scale tied to height
+      const step = Math.max(1.15, H / 470) * sp;
+      const R = Math.max(110, Math.min(W, H) * 0.17); // cursor influence radius
+      const R2 = R * R;
+      const hasP = usePointer && mx !== null;
+      inkPath.length = 0; accPath.length = 0;
+
+      const e = 1.5;
+      for (let i = 0; i < ps.length; i++) {
+        const p = ps[i];
+        let b = p.b;
+        // Which layer is the nozzle in now? Each layer slices the field at its own depth.
+        if (p.y < bands[b].y0 || p.y >= bands[b].y1) { b = 0; while (b < bands.length - 1 && p.y >= bands[b].y1) b++; p.b = b; }
+        const B = bands[b], z = t + B.z;
+        const f = (x, y) => noise(x * s, y * s, z) + 0.22 * noise(x * s * 2.7, y * s * 2.7, z + 7.1);
+        const gx = f(p.x + e, p.y) - f(p.x - e, p.y), gy = f(p.x, p.y + e) - f(p.x, p.y - e);
+        // Perimeters follow the contour; infill passes cross it.
+        const raw = Math.atan2(gy, gx) + (p.infill ? 0 : Math.PI / 2);
+        // Hold a straight run until the field has turned past most of a facet, then snap:
+        // straight travel, deliberate corners.
+        let diff = raw - p.h; diff -= TAU * Math.round(diff / TAU);
+        p.turns *= 0.92;
+        if (p.h === undefined || Math.abs(diff) > B.q * 0.62) {
+          if (p.h !== undefined) p.turns += 1;
+          p.h = Math.round((raw + B.rot) / B.q) * B.q - B.rot;
+        }
+        // A nozzle orbiting a tiny peak would scribble; lift it and start a new path.
+        if (p.turns > 2.6) { spawn(p); continue; }
+        const a = p.h;
+        let vx = Math.cos(a) * p.fx, vy = Math.sin(a) * p.fx;
+        let px = 0, py = 0;
+        if (hasP) {
+          const dx = p.x - mx, dy = p.y - my, d2 = dx * dx + dy * dy;
+          if (d2 < R2) {
+            const d = Math.sqrt(d2) || 1, w = (1 - d / R) * (1 - d / R);
+            const ux = dx / d, uy = dy / d;
+            vx = vx * (1 - w) + ux * w * 1.8;
+            vy = vy * (1 - w) + uy * w * 1.8;
+            const m = Math.hypot(vx, vy) || 1; vx /= m; vy /= m;
+            px = ux * w * 1.6 * sp; py = uy * w * 1.6 * sp;
+          }
+        }
+        const x0 = p.x, y0 = p.y;
+        const x1 = x0 + vx * step + px, y1 = y0 + vy * step + py;
+        p.age++;
+        if (x1 < -2 || x1 > W + 2 || y1 < -2 || y1 > H + 2 || p.age > p.life) { spawn(p); continue; }
+        p.x = x1; p.y = y1;
+        (p.accent ? accPath : inkPath).push(x0, y0, x1, y1);
+      }
+      stroke(inkPath, rgba(col.ink, o.inkAlpha), 0.7);
+      stroke(accPath, rgba(col.accent, o.accentAlpha), 0.9);
+      steps++;
+    }
+
+    function stroke(arr, style, lw) {
+      if (!arr.length) return;
+      ctx.beginPath();
+      for (let i = 0; i < arr.length; i += 4) { ctx.moveTo(arr[i], arr[i + 1]); ctx.lineTo(arr[i + 2], arr[i + 3]); }
+      ctx.strokeStyle = style; ctx.lineWidth = lw; ctx.stroke();
+    }
+
+    rebuild();
+
+    return {
+      step() { advance(true); },
+      steps: () => steps,
+      set(next) {
+        const rebuildKeys = ['seed', 'lines', 'width', 'height', 'palette', 'colors', 'transparent'];
+        // Colour-only changes restyle without rebuilding.
+        let needs = false;
+        for (const k in next) { if (rebuildKeys.includes(k) && JSON.stringify(o[k]) !== JSON.stringify(next[k])) needs = true; o[k] = next[k]; }
+        if (needs) rebuild();
+      },
+      recolor(next) { Object.assign(o, next); },   // change colours without rebuilding (theme switch)
+      resize() { rebuild(); },
+      pointer(x, y) { if (x === null || x === undefined) { mx = my = null; } else { mx = x; my = y; } },
+      get options() { return Object.assign({}, o); }
+    };
+  }
+
+  global.Laminar = {create, PALETTES};
+})(typeof window !== 'undefined' ? window : globalThis);
+
+    </script>
+    <script>
+        // ═══════════════════════════════════════════════════════════════════════
+        // PARAMETERS
+        // ═══════════════════════════════════════════════════════════════════════
+        const W = 1600, H = 900;   // same 16:9 frame as a desktop hero
+        let params = {
+            seed: 108,
+            speed: 1,
+            lines: 1800,
+            palette: 'soft-white',
+            colorPalette: ['#F5F5F2', '#171717', '#B66B45']   // background, lines, accent
+        };
+        let defaultParams = JSON.parse(JSON.stringify(params));
+        let art = null, paused = false;
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // P5.JS SKETCH — the algorithm lives in Laminar (shared with the website)
+        // ═══════════════════════════════════════════════════════════════════════
+        function setup() {
+            pixelDensity(1);
+            const c = createCanvas(W, H);
+            c.parent('canvas-container');
+            document.getElementById('canvas-container').insertBefore(c.elt, document.getElementById('heroPreview'));
+            initializeSystem();
+            document.querySelector('.loading').style.display = 'none';
+            const el = c.elt;
+            const toCanvas = e => { const r = el.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
+            el.addEventListener('pointermove', e => { const [x, y] = toCanvas(e); art && art.pointer(x, y); });
+            el.addEventListener('pointerleave', () => art && art.pointer(null));
+            el.addEventListener('pointerdown', e => { const [x, y] = toCanvas(e); art && art.pointer(x, y); });
+            el.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') art && art.pointer(null); });
+        }
+
+        function colorsObj() { return {bg: params.colorPalette[0], ink: params.colorPalette[1], accent: params.colorPalette[2]}; }
+
+        function initializeSystem() {
+            const opts = {seed: params.seed, speed: params.speed, lines: params.lines, colors: colorsObj(), width: W, height: H, dpr: 1};
+            if (!art) art = Laminar.create(document.querySelector('#canvas-container canvas'), opts);
+            else art.set(Object.assign({}, opts, {seed: -1})), art.set(opts);   // force a clean rebuild
+            styleVeil();
+        }
+
+        function draw() {
+            if (!paused && art) art.step();
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // UI CONTROL HANDLERS
+        // ═══════════════════════════════════════════════════════════════════════
+        function updateParam(name, value) {
+            const v = parseFloat(value);
+            params[name] = name === 'lines' ? Math.round(v) : v;
+            document.getElementById(name + '-value').textContent = name === 'speed' ? v.toFixed(1) : Math.round(v);
+            if (name === 'speed') art.set({speed: params.speed});
+            else art.set({lines: params.lines});
+        }
+
+        function updateColor(id, value) {
+            const i = {color1: 0, color2: 1, color3: 2}[id];
+            params.colorPalette[i] = value;
+            document.getElementById(id + '-value').textContent = value.toUpperCase();
+            document.getElementById('palette').value = 'custom';
+            params.palette = 'custom';
+            art.set({colors: colorsObj()});
+            styleVeil();
+        }
+
+        function applyPalette(key) {
+            if (key === 'custom') return;
+            const p = Laminar.PALETTES[key];
+            params.palette = key;
+            params.colorPalette = [p.bg, p.ink, p.accent];
+            syncColorInputs();
+            art.set({colors: colorsObj()});
+            styleVeil();
+        }
+
+        function syncColorInputs() {
+            ['color1', 'color2', 'color3'].forEach((id, i) => {
+                document.getElementById(id).value = params.colorPalette[i];
+                document.getElementById(id + '-value').textContent = params.colorPalette[i].toUpperCase();
+            });
+            document.getElementById('palette').value = params.palette;
+        }
+
+        function togglePreview(on) { document.getElementById('heroPreview').classList.toggle('on', on); }
+        function styleVeil() {
+            const [bg, ink] = params.colorPalette;
+            const hp = document.getElementById('heroPreview');
+            hp.style.color = ink;
+            document.getElementById('veil').style.background = 'linear-gradient(90deg,' + bg + 'E6 0%,' + bg + 'A6 38%,' + bg + '00 70%)';
+        }
+
+        function regenerate() { initializeSystem(); }
+
+        function togglePause() {
+            paused = !paused;
+            document.getElementById('pauseBtn').textContent = paused ? 'Play' : 'Pause';
+        }
+
+        async function copySettings() {
+            const text = 'Laminar Toolpaths — seed ' + params.seed + ', speed ' + params.speed.toFixed(1) + ', lines ' + params.lines + ', colours ' + params.colorPalette.join(' / ');
+            const st = document.getElementById('status');
+            try { await navigator.clipboard.writeText(text); st.textContent = 'Copied: ' + text; }
+            catch (e) { st.textContent = text; }
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // SEED CONTROL FUNCTIONS
+        // ═══════════════════════════════════════════════════════════════════════
+        function updateSeedDisplay() {
+            document.getElementById('seed-input').value = params.seed;
+        }
+
+        function updateSeed() {
+            let input = document.getElementById('seed-input');
+            let newSeed = parseInt(input.value);
+            if (newSeed && newSeed > 0) {
+                params.seed = newSeed;
+                initializeSystem();
+            } else {
+                updateSeedDisplay();
+            }
+        }
+
+        function previousSeed() {
+            params.seed = Math.max(1, params.seed - 1);
+            updateSeedDisplay();
+            initializeSystem();
+        }
+
+        function nextSeed() {
+            params.seed = params.seed + 1;
+            updateSeedDisplay();
+            initializeSystem();
+        }
+
+        function randomSeedAndUpdate() {
+            params.seed = Math.floor(Math.random() * 999999) + 1;
+            updateSeedDisplay();
+            initializeSystem();
+        }
+
+        function resetParameters() {
+            params = JSON.parse(JSON.stringify(defaultParams));
+            document.getElementById('speed').value = params.speed;
+            document.getElementById('speed-value').textContent = params.speed.toFixed(1);
+            document.getElementById('lines').value = params.lines;
+            document.getElementById('lines-value').textContent = params.lines;
+            syncColorInputs();
+            updateSeedDisplay();
+            paused = false; document.getElementById('pauseBtn').textContent = 'Pause';
+            initializeSystem();
+        }
+
+        window.addEventListener('load', function() {
+            const sel = document.getElementById('palette');
+            sel.innerHTML = Object.entries(Laminar.PALETTES).map(([k, p]) => '<option value="' + k + '">' + p.label + '</option>').join('') + '<option value="custom">Custom</option>';
+            sel.value = params.palette;
+            updateSeedDisplay();
+        });
+    </script>
+</body>
+</html>
